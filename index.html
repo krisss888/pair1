@@ -19,6 +19,18 @@ button{cursor:pointer}.main{background:var(--acc);color:var(--bg);border-color:v
 li{margin-bottom:6px}
 #term{position:fixed;left:0;right:0;bottom:0;height:calc(150px + env(safe-area-inset-bottom));overflow-y:auto;margin:0;padding:8px 12px env(safe-area-inset-bottom);background:#000;color:#4ade80;border-top:1px solid #333;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;z-index:1000}
 [hidden]{display:none!important}
+button,input{min-height:44px;touch-action:manipulation}
+@media (max-width:600px){
+body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+main,header{padding:10px}
+.grid{grid-template-columns:repeat(3,1fr)}
+#map{height:50vh;height:50svh}
+.row{display:grid;grid-template-columns:1fr 1fr}
+.row input,.row .main{grid-column:1/-1;width:100%;min-width:0}
+.row input+button:last-child{grid-column:auto}
+#reset{grid-column:1/-1}
+#term{height:calc(100px + env(safe-area-inset-bottom));font-size:11px}
+}
 </style></head><body>
 <header><h1><a href="#home">Hack Device</a></h1><button id="theme">Zmień motyw</button></header>
 <main id="home"><div class="grid">
@@ -70,7 +82,11 @@ function route(){
   if(!window.L)return say('BŁĄD: mapa się nie wczytała, odśwież stronę');
   if(!map){
     map=L.map('map').setView([54.352,18.6466],11);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+    // OSM wymaga nagłówka Referer; z pliku (file://) go nie ma, więc wtedy mapa Esri
+    const local=location.protocol==='file:';
+    L.tileLayer(local?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {maxZoom:19,attribution:local?'Tiles © Esri':'© OpenStreetMap',referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map);
+    say('Mapa: '+(local?'Esri (plik lokalny)':'OpenStreetMap'));
     map.on('click',e=>{const p=e.latlng.wrap();pick(p.lat,p.lng)});locate();
   }else map.invalidateSize();
 }
