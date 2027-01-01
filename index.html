@@ -1,5 +1,9 @@
 <!doctype html><html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hack Device</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hack Device"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
@@ -19,6 +23,9 @@ button{cursor:pointer}.main{background:var(--acc);color:var(--bg);border-color:v
 li{margin-bottom:6px}
 #term{position:fixed;left:0;right:0;bottom:0;height:calc(150px + env(safe-area-inset-bottom));overflow-y:auto;margin:0;padding:8px 12px env(safe-area-inset-bottom);background:#000;color:#4ade80;border-top:1px solid #333;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;z-index:1000}
 [hidden]{display:none!important}
+select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:44px}
+#favs{display:flex;flex-direction:column;gap:6px}.fav{display:flex;gap:6px}.fav button:first-child{flex:1;text-align:left}
+.pico{font-size:24px;line-height:30px;text-align:center;background:none;border:0}
 button,input{min-height:44px;touch-action:manipulation}
 @media (max-width:600px){
 body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
@@ -43,6 +50,9 @@ main,header{padding:10px}
 <div id="map"></div>
 <div class="row"><input id="coords" aria-label="Współrzędne" placeholder="54.35200, 18.64660"><button id="go">Pokaż punkt</button><button id="me">Moja lokalizacja</button></div>
 <div class="row"><input id="host" aria-label="Adres ESP32" placeholder="IP ESP32, np. 172.20.10.2"><button id="send" class="main" disabled>Ustaw w iPhonie</button><button id="reset">Przywróć prawdziwą</button></div>
+<h2>Ulubione</h2>
+<div class="row"><input id="fname" aria-label="Nazwa punktu" placeholder="Nazwa punktu" maxlength="40"><select id="ficon" aria-label="Ikona"><option>⭐</option><option>🏠</option><option>💼</option><option>🏫</option><option>🏖️</option><option>✈️</option><option>🍔</option><option>🏋️</option><option>🎮</option><option>📍</option></select><button id="save">Zapisz pinezkę</button></div>
+<div id="favs"></div>
 <h2>Jak podłączyć ESP32</h2>
 <ol>
 <li>Na iPhonie włącz Tryb dewelopera (Ustawienia → Prywatność i ochrona) oraz Hotspot osobisty z opcją „Maksymalna zgodność”.</li>
@@ -75,6 +85,26 @@ function locate(){
     map.flyTo(ll,15);say('Jesteś tu: '+ll[0].toFixed(6)+', '+ll[1].toFixed(6)+' (±'+Math.round(p.coords.accuracy)+' m)');
   },e=>say('BŁĄD lokalizacji: '+e.message),{enableHighAccuracy:true,timeout:15000});
 }
+let favs=[],favLayer;
+try{const f=JSON.parse(load('favs'));if(Array.isArray(f))favs=f}catch(e){}
+function button(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
+function choose(f){if(!map)return;pick(f.lat,f.lng);map.flyTo(point,15);$('map').scrollIntoView({behavior:'smooth'});say('Wybrano: '+f.name)}
+function drawFavs(){
+  $('favs').textContent=favs.length?'':'Brak zapisanych punktów. Postaw pinezkę i zapisz.';
+  if(map){favLayer=favLayer||L.layerGroup().addTo(map);favLayer.clearLayers()}
+  favs.forEach((f,i)=>{
+    const row=document.createElement('div');row.className='fav';
+    const del=button('Usuń',()=>{if(del.textContent==='Usuń'){del.textContent='Na pewno?';return}favs.splice(i,1);save('favs',JSON.stringify(favs));drawFavs();say('Usunięto: '+f.name)});
+    row.append(button(f.icon+' '+f.name,()=>choose(f)),del);$('favs').append(row);
+    if(map)L.marker([f.lat,f.lng],{icon:L.divIcon({html:f.icon,className:'pico',iconSize:[30,30]})}).on('click',()=>choose(f)).addTo(favLayer);
+  });
+}
+$('save').onclick=()=>{
+  if(!point)return say('BŁĄD: najpierw postaw pinezkę');
+  const name=$('fname').value.trim()||'Punkt '+(favs.length+1);
+  favs.push({name,icon:$('ficon').value,lat:point[0],lng:point[1]});
+  save('favs',JSON.stringify(favs));$('fname').value='';drawFavs();say('Zapisano: '+name);
+};
 function route(){
   const loc=location.hash==='#lokalizacja';$('home').hidden=loc;$('lokalizacja').hidden=!loc;
   say(loc?'Otwarto: zmiana lokalizacji':'Strona główna');
@@ -88,6 +118,7 @@ function route(){
       {maxZoom:19,attribution:local?'Tiles © Esri':'© OpenStreetMap',referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map);
     say('Mapa: '+(local?'Esri (plik lokalny)':'OpenStreetMap'));
     map.on('click',e=>{const p=e.latlng.wrap();pick(p.lat,p.lng)});locate();
+    drawFavs();
   }else map.invalidateSize();
 }
 $('me').onclick=()=>map?locate():say('BŁĄD: brak mapy');
