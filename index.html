@@ -42,54 +42,61 @@ main,header{padding:10px}
 #reset{grid-column:1/-1}
 #term{height:calc(100px + env(safe-area-inset-bottom));font-size:11px}
 }
+.header-controls{display:flex;gap:6px;align-items:center}header{gap:8px;flex-wrap:wrap}
 </style></head><body>
-<header><h1><a href="#home">Hack Device</a></h1><button id="theme">Zmień motyw</button></header>
+<header><h1><a href="#home">Hack Device</a></h1><div class="header-controls"><select id="language" aria-label="Język"><option value="pl">Polski</option><option value="en">English</option></select><button id="theme"><span data-i18n="Zmień motyw">Zmień motyw</span></button></div></header>
 <main id="home"><div class="grid">
-<a class="tile" href="#lokalizacja"><b>Lokalizacja</b>iPhone przez ESP32</a>
-<div class="tile"><b>RFID</b>Wkrótce</div>
-<div class="tile"><b>433 MHz</b>Wkrótce</div>
-<div class="tile"><b>8xx MHz</b>Wkrótce</div>
+<a class="tile" href="#lokalizacja"><b><span data-i18n="Lokalizacja">Lokalizacja</span></b><span data-i18n="iPhone przez ESP32">iPhone przez ESP32</span></a>
+<div class="tile"><b>RFID</b><span data-i18n="Wkrótce">Wkrótce</span></div>
+<div class="tile"><b>433 MHz</b><span data-i18n="Wkrótce">Wkrótce</span></div>
+<div class="tile"><b>8xx MHz</b><span data-i18n="Wkrótce">Wkrótce</span></div>
 </div></main>
 <main id="lokalizacja" hidden>
 <div id="map"></div>
-<div class="row"><input id="coords" aria-label="Współrzędne" placeholder="54.35200, 18.64660"><button id="go">Pokaż punkt</button><button id="me">Moja lokalizacja</button></div>
-<div class="row"><input id="host" aria-label="Adres ESP32" placeholder="IP ESP32, np. 172.20.10.2"><button id="send" class="main" disabled>Ustaw w iPhonie</button><button id="reset">Przywróć prawdziwą</button></div>
-<h2>Ulubione</h2>
-<div class="row"><input id="fname" aria-label="Nazwa punktu" placeholder="Nazwa punktu" maxlength="40"><button id="save">Zapisz pinezkę</button></div>
+<div class="row"><input id="coords" aria-label="Współrzędne" placeholder="54.35200, 18.64660"><button id="go"><span data-i18n="Pokaż punkt">Pokaż punkt</span></button><button id="me"><span data-i18n="Moja lokalizacja">Moja lokalizacja</span></button></div>
+<div class="row"><input id="host" aria-label="Adres ESP32" placeholder="IP ESP32, np. 172.20.10.2"><button id="send" class="main" disabled><span data-i18n="Ustaw w iPhonie">Ustaw w iPhonie</span></button><button id="reset"><span data-i18n="Przywróć prawdziwą">Przywróć prawdziwą</span></button></div>
+<h2><span data-i18n="Ulubione">Ulubione</span></h2>
+<div class="row"><input id="fname" aria-label="Nazwa punktu" placeholder="Nazwa punktu" maxlength="40"><button id="save"><span data-i18n="Zapisz pinezkę">Zapisz pinezkę</span></button></div>
 <div id="icons"></div>
 <div id="favs"></div>
-<h2>Jak podłączyć ESP32</h2>
+<h2><span data-i18n="Jak podłączyć ESP32">Jak podłączyć ESP32</span></h2>
 <ol>
-<li>Na iPhonie włącz Tryb dewelopera (Ustawienia → Prywatność i ochrona) oraz Hotspot osobisty z opcją „Maksymalna zgodność”.</li>
-<li>W szkicu wpisz nazwę i hasło hotspotu, dodaj plik web_api.h i trzy linijki opisane na jego początku.</li>
-<li>Podłącz ESP32 WROOM kablem USB i wgraj szkic z Arduino IDE (płytka „ESP32 Dev Module”).</li>
-<li>W Monitorze portu szeregowego (115200) odczytaj adres IP i wpisz go w pole powyżej.</li>
-<li>Postaw pinezkę i naciśnij „Ustaw w iPhonie”.</li>
+<li><span data-i18n="Na iPhonie włącz Tryb dewelopera (Ustawienia → Prywatność i ochrona) oraz Hotspot osobisty z opcją „Maksymalna zgodność”.">Na iPhonie włącz Tryb dewelopera (Ustawienia → Prywatność i ochrona) oraz Hotspot osobisty z opcją „Maksymalna zgodność”.</span></li>
+<li><span data-i18n="W szkicu wpisz nazwę i hasło hotspotu, dodaj plik web_api.h i trzy linijki opisane na jego początku.">W szkicu wpisz nazwę i hasło hotspotu, dodaj plik web_api.h i trzy linijki opisane na jego początku.</span></li>
+<li><span data-i18n="Podłącz ESP32 WROOM kablem USB i wgraj szkic z Arduino IDE (płytka „ESP32 Dev Module”).">Podłącz ESP32 WROOM kablem USB i wgraj szkic z Arduino IDE (płytka „ESP32 Dev Module”).</span></li>
+<li><span data-i18n="W Monitorze portu szeregowego (115200) odczytaj adres IP i wpisz go w pole powyżej.">W Monitorze portu szeregowego (115200) odczytaj adres IP i wpisz go w pole powyżej.</span></li>
+<li><span data-i18n="Postaw pinezkę i naciśnij „Ustaw w iPhonie”.">Postaw pinezkę i naciśnij „Ustaw w iPhonie”.</span></li>
 </ol>
 </main>
 <pre id="term" role="log" aria-label="Terminal"></pre>
 <script>
 const $=id=>document.getElementById(id),root=document.documentElement;
 const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-function say(t){const el=$('term');el.textContent+='['+new Date().toLocaleTimeString('pl-PL')+'] '+t+'\n';el.scrollTop=el.scrollHeight}
+function say(t){const el=$('term');el.textContent+='['+new Date().toLocaleTimeString(language==='en'?'en-GB':'pl-PL')+'] '+t+'\n';el.scrollTop=el.scrollHeight}
+const translations={"Lokalizacja":"Location","iPhone przez ESP32":"iPhone via ESP32","Wkrótce":"Coming soon","Zmień motyw":"Change theme","Język":"Language","Współrzędne":"Coordinates","Pokaż punkt":"Show point","Moja lokalizacja":"My location","Adres ESP32":"ESP32 address","IP ESP32, np. 172.20.10.2":"ESP32 IP, e.g. 172.20.10.2","Ustaw w iPhonie":"Set on iPhone","Przywróć prawdziwą":"Restore real location","Ulubione":"Favorites","Nazwa punktu":"Point name","Zapisz pinezkę":"Save pin","Jak podłączyć ESP32":"How to connect ESP32","Na iPhonie włącz Tryb dewelopera (Ustawienia → Prywatność i ochrona) oraz Hotspot osobisty z opcją „Maksymalna zgodność”.":"On your iPhone, enable Developer Mode (Settings → Privacy & Security) and Personal Hotspot with “Maximize Compatibility”.","W szkicu wpisz nazwę i hasło hotspotu, dodaj plik web_api.h i trzy linijki opisane na jego początku.":"In the sketch, enter the hotspot name and password, add web_api.h and the three lines described at its beginning.","Podłącz ESP32 WROOM kablem USB i wgraj szkic z Arduino IDE (płytka „ESP32 Dev Module”).":"Connect the ESP32 WROOM via USB and upload the sketch from Arduino IDE (board “ESP32 Dev Module”).","W Monitorze portu szeregowego (115200) odczytaj adres IP i wpisz go w pole powyżej.":"Read the IP address in Serial Monitor (115200) and enter it in the field above.","Postaw pinezkę i naciśnij „Ustaw w iPhonie”.":"Place a pin and press “Set on iPhone”.","Motyw: ":"Theme: ","czarny":"dark","jasny":"light","Pinezka: ":"Pin: ","BŁĄD: przeglądarka nie podaje lokalizacji":"ERROR: browser does not provide location","Szukam Twojej lokalizacji...":"Finding your location...","Tu jesteś":"You are here","Jesteś tu: ":"Your location: ","BŁĄD lokalizacji: ":"Location error: ","Ikona ":"Icon ","BŁĄD: nie udało się zapisać punktów w pamięci przeglądarki":"ERROR: could not save points in browser storage","Brak zapisanych punktów. Postaw pinezkę i zapisz.":"No saved points. Place a pin and save it.","Usuń":"Delete","Na pewno?":"Are you sure?","Usunięto: ":"Deleted: ","Wybrano: ":"Selected: ","BŁĄD: najpierw postaw pinezkę":"ERROR: place a pin first","Punkt ":"Point ","Zapisano: ":"Saved: ","Otwarto: zmiana lokalizacji":"Opened: location editor","Strona główna":"Home","BŁĄD: mapa się nie wczytała, odśwież stronę":"ERROR: map failed to load, refresh the page","Mapa: ":"Map: ","Esri (plik lokalny)":"Esri (local file)","BŁĄD: brak mapy":"ERROR: no map","BŁĄD: wpisz np. 54.352, 18.646":"ERROR: enter e.g. 54.352, 18.646","BŁĄD: wpisz adres IP ESP32":"ERROR: enter the ESP32 IP address","Otwieram ":"Opening "," (odpowiedź ESP32 w nowej karcie)":" (ESP32 response in a new tab)"};
+let language=load('language')==='en'?'en':'pl';
+function t(text){return language==='en'?(translations[text]||text):text}
+function applyLanguage(){root.lang=language;$('language').value=language;$('language').setAttribute('aria-label',t('Język'));document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});for(const [id,label] of [['coords','Współrzędne'],['host','Adres ESP32'],['fname','Nazwa punktu']])$(id).setAttribute('aria-label',t(label));$('host').placeholder=t('IP ESP32, np. 172.20.10.2');$('fname').placeholder=t('Nazwa punktu');document.querySelectorAll('#icons button').forEach(b=>b.setAttribute('aria-label',t('Ikona ')+b.dataset.icon));if(me)me.setTooltipContent(t('Tu jesteś'));}
+$('language').onchange=()=>{language=$('language').value==='en'?'en':'pl';save('language',language);applyLanguage();drawFavs()};
+
 root.dataset.theme=load('theme')||'dark';
-$('theme').onclick=()=>{const t=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=t;save('theme',t);say('Motyw: '+(t==='dark'?'czarny':'jasny'))};
+$('theme').onclick=()=>{const theme=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=theme;save('theme',theme);say(t('Motyw: ')+(theme==='dark'?t('czarny'):t('jasny')))};
 $('host').value=load('host')||'';
 let map,pin,me,point;
 function pick(lat,lng){
   point=[lat,lng];
   if(sel){sel=null;drawFavs()}
   pin?pin.setLatLng(point):pin=L.marker(point,{draggable:true}).addTo(map).on('dragend',()=>{const p=pin.getLatLng().wrap();pick(p.lat,p.lng)});
-  $('coords').value=lat.toFixed(6)+', '+lng.toFixed(6);$('send').disabled=false;say('Pinezka: '+$('coords').value);
+  $('coords').value=lat.toFixed(6)+', '+lng.toFixed(6);$('send').disabled=false;say(t('Pinezka: ')+$('coords').value);
 }
 function locate(){
-  if(!navigator.geolocation)return say('BŁĄD: przeglądarka nie podaje lokalizacji');
-  say('Szukam Twojej lokalizacji...');
+  if(!navigator.geolocation)return say(t('BŁĄD: przeglądarka nie podaje lokalizacji'));
+  say(t('Szukam Twojej lokalizacji...'));
   navigator.geolocation.getCurrentPosition(p=>{
     const ll=[p.coords.latitude,p.coords.longitude];
-    me?me.setLatLng(ll):me=L.circleMarker(ll,{pane:'currentPosition',radius:9,color:'#fff',weight:3,fillColor:'#1677ff',fillOpacity:1,interactive:false}).addTo(map).bindTooltip('Tu jesteś');
-    map.flyTo(ll,15);say('Jesteś tu: '+ll[0].toFixed(6)+', '+ll[1].toFixed(6)+' (±'+Math.round(p.coords.accuracy)+' m)');
-  },e=>say('BŁĄD lokalizacji: '+e.message),{enableHighAccuracy:true,timeout:15000});
+    me?me.setLatLng(ll):me=L.circleMarker(ll,{pane:'currentPosition',radius:9,color:'#fff',weight:3,fillColor:'#1677ff',fillOpacity:1,interactive:false}).addTo(map).bindTooltip(t('Tu jesteś'));
+    map.flyTo(ll,15);say(t('Jesteś tu: ')+ll[0].toFixed(6)+', '+ll[1].toFixed(6)+' (±'+Math.round(p.coords.accuracy)+' m)');
+  },e=>say(t('BŁĄD lokalizacji: ')+e.message),{enableHighAccuracy:true,timeout:15000});
 }
 let favs=[],favLayer,sel=null,icon='star';
 const ICONS={
@@ -106,7 +113,7 @@ const ICONS={
 };
 const svg=k=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(ICONS[k]||ICONS.pin)+'"/></svg>';
 for(const k in ICONS){
-  const b=document.createElement('button');b.innerHTML=svg(k);b.setAttribute('aria-label','Ikona '+k);b.className=k===icon?'on':'';
+  const b=document.createElement('button');b.innerHTML=svg(k);b.dataset.icon=k;b.setAttribute('aria-label',t('Ikona ')+k);b.className=k===icon?'on':'';
   b.onclick=()=>{icon=k;for(const x of $('icons').children)x.className=x===b?'on':''};$('icons').append(b);
 }
 // Keep a localStorage copy and an IndexedDB copy for standalone web apps.
@@ -161,21 +168,21 @@ function persistFavs(){
   const value={items:favs.slice(),updated:Math.max(Date.now(),(validFavCopy(previous)?previous.updated:0)+1)};
   let localOK=false;
   try{localStorage.setItem('favs-v2',JSON.stringify(value));localOK=true}catch(e){}
-  dbFav(value).then(ok=>{if(!localOK&&!ok)say('B\u0141\u0104D: nie uda\u0142o si\u0119 zapisa\u0107 punkt\u00f3w w pami\u0119ci przegl\u0105darki')});
+  dbFav(value).then(ok=>{if(!localOK&&!ok)say(t('BŁĄD: nie udało się zapisać punktów w pamięci przeglądarki'))});
 }
 function button(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
 function choose(f){
   if(!map)return;
   if(pin){pin.remove();pin=null}
   sel=f;point=[f.lat,f.lng];$('coords').value=f.lat.toFixed(6)+', '+f.lng.toFixed(6);$('send').disabled=false;
-  drawFavs();map.flyTo(point,15);$('map').scrollIntoView({behavior:'smooth'});say('Wybrano: '+f.name);
+  drawFavs();map.flyTo(point,15);$('map').scrollIntoView({behavior:'smooth'});say(t('Wybrano: ')+f.name);
 }
 function drawFavs(){
-  $('favs').textContent=favs.length?'':'Brak zapisanych punktów. Postaw pinezkę i zapisz.';
+  $('favs').textContent=favs.length?'':t('Brak zapisanych punktów. Postaw pinezkę i zapisz.');
   if(map){favLayer=favLayer||L.layerGroup().addTo(map);favLayer.clearLayers()}
   favs.forEach((f,i)=>{
     const row=document.createElement('div');row.className='fav';
-    const del=button('Usuń',()=>{if(del.textContent==='Usuń'){del.textContent='Na pewno?';return}favs.splice(i,1);if(sel===f)sel=null;persistFavs();drawFavs();say('Usunięto: '+f.name)});
+    const del=button(t('Usuń'),()=>{if(del.textContent===t('Usuń')){del.textContent=t('Na pewno?');return}favs.splice(i,1);if(sel===f)sel=null;persistFavs();drawFavs();say(t('Usunięto: ')+f.name)});
     const name=button(' '+f.name,()=>choose(f));name.insertAdjacentHTML('afterbegin',svg(f.icon));if(f===sel)name.className='on';
     row.append(name,del);$('favs').append(row);
     if(map){const s=f===sel?44:34;L.marker([f.lat,f.lng],{icon:L.divIcon({html:svg(f.icon),className:f===sel?'pico on':'pico',iconSize:[s,s]}),zIndexOffset:f===sel?1000:0}).on('click',()=>choose(f)).addTo(favLayer)}
@@ -183,17 +190,17 @@ function drawFavs(){
 }
 $('save').onclick=()=>{
   if(!favStorageReady)return;
-  if(!point)return say('BŁĄD: najpierw postaw pinezkę');
-  const name=$('fname').value.trim()||'Punkt '+(favs.length+1);
+  if(!point)return say(t('BŁĄD: najpierw postaw pinezkę'));
+  const name=$('fname').value.trim()||t('Punkt ')+(favs.length+1);
   sel={name,icon,lat:point[0],lng:point[1]};favs.push(sel);
   if(pin){pin.remove();pin=null}
-  persistFavs();$('fname').value='';drawFavs();say('Zapisano: '+name);
+  persistFavs();$('fname').value='';drawFavs();say(t('Zapisano: ')+name);
 };
 function route(){
   const loc=location.hash==='#lokalizacja';$('home').hidden=loc;$('lokalizacja').hidden=!loc;
-  say(loc?'Otwarto: zmiana lokalizacji':'Strona główna');
+  say(loc?t('Otwarto: zmiana lokalizacji'):t('Strona główna'));
   if(!loc)return;
-  if(!window.L)return say('BŁĄD: mapa się nie wczytała, odśwież stronę');
+  if(!window.L)return say(t('BŁĄD: mapa się nie wczytała, odśwież stronę'));
   if(!map){
     map=L.map('map').setView([54.352,18.6466],11);
     const positionPane=map.createPane('currentPosition');
@@ -203,23 +210,23 @@ function route(){
     const local=location.protocol==='file:';
     L.tileLayer(local?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       {maxZoom:19,attribution:local?'Tiles © Esri':'© OpenStreetMap',referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map);
-    say('Mapa: '+(local?'Esri (plik lokalny)':'OpenStreetMap'));
+    say(t('Mapa: ')+(local?t('Esri (plik lokalny)'):'OpenStreetMap'));
     map.on('click',e=>{const p=e.latlng.wrap();pick(p.lat,p.lng)});locate();
     drawFavs();
   }else map.invalidateSize();
 }
-$('me').onclick=()=>map?locate():say('BŁĄD: brak mapy');
+$('me').onclick=()=>map?locate():say(t('BŁĄD: brak mapy'));
 $('go').onclick=()=>{
   const m=$('coords').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
-  if(!map||!m||Math.abs(m[1])>90||Math.abs(m[2])>180)return say('BŁĄD: wpisz np. 54.352, 18.646');
+  if(!map||!m||Math.abs(m[1])>90||Math.abs(m[2])>180)return say(t('BŁĄD: wpisz np. 54.352, 18.646'));
   pick(+m[1],+m[2]);map.flyTo(point,15);
 };
 function send(path){
   const h=$('host').value.trim().replace(/^https?:\/\//,'').replace(/\/$/,'');
-  if(!h)return say('BŁĄD: wpisz adres IP ESP32');
-  save('host',h);say('Otwieram http://'+h+path+' (odpowiedź ESP32 w nowej karcie)');window.open('http://'+h+path,'esp');
+  if(!h)return say(t('BŁĄD: wpisz adres IP ESP32'));
+  save('host',h);say(t('Otwieram ')+'http://'+h+path+t(' (odpowiedź ESP32 w nowej karcie)'));window.open('http://'+h+path,'esp');
 }
 $('send').onclick=()=>send('/set?lat='+point[0].toFixed(6)+'&lon='+point[1].toFixed(6));
 $('reset').onclick=()=>send('/reset');
-addEventListener('hashchange',route);route();initFavs();
+applyLanguage();addEventListener('hashchange',route);route();initFavs();
 </script></body></html>
