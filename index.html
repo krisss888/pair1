@@ -1,0 +1,91 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hack Device</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--bg:#f2f2f2;--card:#fff;--fg:#111;--mut:#666;--line:#ccc;--acc:#c93d00;color-scheme:light}
+:root[data-theme=dark]{--bg:#000;--card:#0e0e0e;--fg:#eee;--mut:#888;--line:#2a2a2a;--acc:#ff8a3d;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(170px + env(safe-area-inset-bottom))}
+main,header{max-width:760px;margin:auto;padding:14px}header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:1.25rem;margin:0}h1 a{color:var(--fg);text-decoration:none}
+button,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+button{cursor:pointer}.main{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:700}button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.tile{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;justify-content:flex-end;text-decoration:none;color:var(--mut);font-size:.75rem;line-height:1.3}
+.tile b{font-size:.9rem}a.tile{background:var(--card);border-color:var(--acc);color:var(--fg)}
+#map{height:48vh;min-height:260px;border-radius:8px;z-index:0}
+:root[data-theme=dark] .leaflet-tile{filter:invert(1) grayscale(1) brightness(.85)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row input{flex:1;min-width:130px}
+li{margin-bottom:6px}
+#term{position:fixed;left:0;right:0;bottom:0;height:calc(150px + env(safe-area-inset-bottom));overflow-y:auto;margin:0;padding:8px 12px env(safe-area-inset-bottom);background:#000;color:#4ade80;border-top:1px solid #333;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;z-index:1000}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1><a href="#home">Hack Device</a></h1><button id="theme">Zmień motyw</button></header>
+<main id="home"><div class="grid">
+<a class="tile" href="#lokalizacja"><b>Lokalizacja</b>iPhone przez ESP32</a>
+<div class="tile"><b>RFID</b>Wkrótce</div>
+<div class="tile"><b>433 MHz</b>Wkrótce</div>
+<div class="tile"><b>8xx MHz</b>Wkrótce</div>
+</div></main>
+<main id="lokalizacja" hidden>
+<div id="map"></div>
+<div class="row"><input id="coords" aria-label="Współrzędne" placeholder="54.35200, 18.64660"><button id="go">Pokaż punkt</button><button id="me">Moja lokalizacja</button></div>
+<div class="row"><input id="host" aria-label="Adres ESP32" placeholder="IP ESP32, np. 172.20.10.2"><button id="send" class="main" disabled>Ustaw w iPhonie</button><button id="reset">Przywróć prawdziwą</button></div>
+<h2>Jak podłączyć ESP32</h2>
+<ol>
+<li>Na iPhonie włącz Tryb dewelopera (Ustawienia → Prywatność i ochrona) oraz Hotspot osobisty z opcją „Maksymalna zgodność”.</li>
+<li>W szkicu wpisz nazwę i hasło hotspotu, dodaj plik web_api.h i trzy linijki opisane na jego początku.</li>
+<li>Podłącz ESP32 WROOM kablem USB i wgraj szkic z Arduino IDE (płytka „ESP32 Dev Module”).</li>
+<li>W Monitorze portu szeregowego (115200) odczytaj adres IP i wpisz go w pole powyżej.</li>
+<li>Postaw pinezkę i naciśnij „Ustaw w iPhonie”.</li>
+</ol>
+</main>
+<pre id="term" role="log" aria-label="Terminal"></pre>
+<script>
+const $=id=>document.getElementById(id),root=document.documentElement;
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function say(t){const el=$('term');el.textContent+='['+new Date().toLocaleTimeString('pl-PL')+'] '+t+'\n';el.scrollTop=el.scrollHeight}
+root.dataset.theme=load('theme')||'dark';
+$('theme').onclick=()=>{const t=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=t;save('theme',t);say('Motyw: '+(t==='dark'?'czarny':'jasny'))};
+$('host').value=load('host')||'';
+let map,pin,me,point;
+function pick(lat,lng){
+  point=[lat,lng];
+  pin?pin.setLatLng(point):pin=L.marker(point,{draggable:true}).addTo(map).on('dragend',()=>{const p=pin.getLatLng().wrap();pick(p.lat,p.lng)});
+  $('coords').value=lat.toFixed(6)+', '+lng.toFixed(6);$('send').disabled=false;say('Pinezka: '+$('coords').value);
+}
+function locate(){
+  if(!navigator.geolocation)return say('BŁĄD: przeglądarka nie podaje lokalizacji');
+  say('Szukam Twojej lokalizacji...');
+  navigator.geolocation.getCurrentPosition(p=>{
+    const ll=[p.coords.latitude,p.coords.longitude];
+    me?me.setLatLng(ll):me=L.circleMarker(ll,{radius:9,color:'#fff',fillColor:'#1677ff',fillOpacity:1}).addTo(map).bindTooltip('Tu jesteś');
+    map.flyTo(ll,15);say('Jesteś tu: '+ll[0].toFixed(6)+', '+ll[1].toFixed(6)+' (±'+Math.round(p.coords.accuracy)+' m)');
+  },e=>say('BŁĄD lokalizacji: '+e.message),{enableHighAccuracy:true,timeout:15000});
+}
+function route(){
+  const loc=location.hash==='#lokalizacja';$('home').hidden=loc;$('lokalizacja').hidden=!loc;
+  say(loc?'Otwarto: zmiana lokalizacji':'Strona główna');
+  if(!loc)return;
+  if(!window.L)return say('BŁĄD: mapa się nie wczytała, odśwież stronę');
+  if(!map){
+    map=L.map('map').setView([54.352,18.6466],11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+    map.on('click',e=>{const p=e.latlng.wrap();pick(p.lat,p.lng)});locate();
+  }else map.invalidateSize();
+}
+$('me').onclick=()=>map?locate():say('BŁĄD: brak mapy');
+$('go').onclick=()=>{
+  const m=$('coords').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if(!map||!m||Math.abs(m[1])>90||Math.abs(m[2])>180)return say('BŁĄD: wpisz np. 54.352, 18.646');
+  pick(+m[1],+m[2]);map.flyTo(point,15);
+};
+function send(path){
+  const h=$('host').value.trim().replace(/^https?:\/\//,'').replace(/\/$/,'');
+  if(!h)return say('BŁĄD: wpisz adres IP ESP32');
+  save('host',h);say('Otwieram http://'+h+path+' (odpowiedź ESP32 w nowej karcie)');window.open('http://'+h+path,'esp');
+}
+$('send').onclick=()=>send('/set?lat='+point[0].toFixed(6)+'&lon='+point[1].toFixed(6));
+$('reset').onclick=()=>send('/reset');
+addEventListener('hashchange',route);route();
+</script></body></html>
