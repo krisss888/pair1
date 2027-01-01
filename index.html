@@ -87,7 +87,7 @@ function locate(){
   say('Szukam Twojej lokalizacji...');
   navigator.geolocation.getCurrentPosition(p=>{
     const ll=[p.coords.latitude,p.coords.longitude];
-    me?me.setLatLng(ll):me=L.circleMarker(ll,{radius:9,color:'#fff',fillColor:'#1677ff',fillOpacity:1}).addTo(map).bindTooltip('Tu jesteś');
+    me?me.setLatLng(ll):me=L.circleMarker(ll,{pane:'currentPosition',radius:9,color:'#fff',weight:3,fillColor:'#1677ff',fillOpacity:1,interactive:false}).addTo(map).bindTooltip('Tu jesteś');
     map.flyTo(ll,15);say('Jesteś tu: '+ll[0].toFixed(6)+', '+ll[1].toFixed(6)+' (±'+Math.round(p.coords.accuracy)+' m)');
   },e=>say('BŁĄD lokalizacji: '+e.message),{enableHighAccuracy:true,timeout:15000});
 }
@@ -109,7 +109,60 @@ for(const k in ICONS){
   const b=document.createElement('button');b.innerHTML=svg(k);b.setAttribute('aria-label','Ikona '+k);b.className=k===icon?'on':'';
   b.onclick=()=>{icon=k;for(const x of $('icons').children)x.className=x===b?'on':''};$('icons').append(b);
 }
-try{const f=JSON.parse(load('favs'));if(Array.isArray(f))favs=f}catch(e){}
+// Keep a localStorage copy and an IndexedDB copy for standalone web apps.
+let favStorageReady=false, favDbPromise;
+function openFavDb(){
+  if(!favDbPromise)favDbPromise=new Promise(resolve=>{
+    if(!window.indexedDB)return resolve(null);
+    let req,done=false;
+    const finish=db=>{if(done){if(db)db.close();return}done=true;clearTimeout(timer);resolve(db)};
+    const timer=setTimeout(()=>finish(null),2500);
+    try{
+      req=indexedDB.open('hack-device',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('settings');
+      req.onsuccess=()=>finish(req.result);
+      req.onerror=()=>finish(null);
+      req.onblocked=()=>finish(null);
+    }catch(e){finish(null)}
+  });
+  return favDbPromise;
+}
+async function dbFav(value){
+  const db=await openFavDb();
+  if(!db)return null;
+  return new Promise(resolve=>{
+    try{
+      const tx=db.transaction('settings',value===undefined?'readonly':'readwrite');
+      const store=tx.objectStore('settings');
+      const req=value===undefined?store.get('favs'):store.put(value,'favs');
+      tx.oncomplete=()=>resolve(value===undefined?(req.result||null):true);
+      tx.onerror=tx.onabort=()=>resolve(null);
+    }catch(e){resolve(null)}
+  });
+}
+function readFavCopy(){
+  try{return JSON.parse(load('favs-v2'))}catch(e){return null}
+}
+function validFavCopy(v){return v && Array.isArray(v.items) && Number.isFinite(v.updated)}
+async function initFavs(){
+  $('save').disabled=true;
+  const local=readFavCopy(), remote=await dbFav();
+  const copies=[local,remote].filter(validFavCopy).sort((a,b)=>b.updated-a.updated);
+  if(copies.length)favs=copies[0].items;
+  else try{const old=JSON.parse(load('favs'));if(Array.isArray(old))favs=old}catch(e){}
+  favStorageReady=true;
+  $('save').disabled=false;
+  drawFavs();
+  // Migrate old favorites and repair a missing copy.
+  if(favs.length || copies.length)persistFavs();
+}
+function persistFavs(){
+  const previous=readFavCopy();
+  const value={items:favs.slice(),updated:Math.max(Date.now(),(validFavCopy(previous)?previous.updated:0)+1)};
+  let localOK=false;
+  try{localStorage.setItem('favs-v2',JSON.stringify(value));localOK=true}catch(e){}
+  dbFav(value).then(ok=>{if(!localOK&&!ok)say('B\u0141\u0104D: nie uda\u0142o si\u0119 zapisa\u0107 punkt\u00f3w w pami\u0119ci przegl\u0105darki')});
+}
 function button(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
 function choose(f){
   if(!map)return;
@@ -122,18 +175,19 @@ function drawFavs(){
   if(map){favLayer=favLayer||L.layerGroup().addTo(map);favLayer.clearLayers()}
   favs.forEach((f,i)=>{
     const row=document.createElement('div');row.className='fav';
-    const del=button('Usuń',()=>{if(del.textContent==='Usuń'){del.textContent='Na pewno?';return}favs.splice(i,1);save('favs',JSON.stringify(favs));drawFavs();say('Usunięto: '+f.name)});
+    const del=button('Usuń',()=>{if(del.textContent==='Usuń'){del.textContent='Na pewno?';return}favs.splice(i,1);if(sel===f)sel=null;persistFavs();drawFavs();say('Usunięto: '+f.name)});
     const name=button(' '+f.name,()=>choose(f));name.insertAdjacentHTML('afterbegin',svg(f.icon));if(f===sel)name.className='on';
     row.append(name,del);$('favs').append(row);
     if(map){const s=f===sel?44:34;L.marker([f.lat,f.lng],{icon:L.divIcon({html:svg(f.icon),className:f===sel?'pico on':'pico',iconSize:[s,s]}),zIndexOffset:f===sel?1000:0}).on('click',()=>choose(f)).addTo(favLayer)}
   });
 }
 $('save').onclick=()=>{
+  if(!favStorageReady)return;
   if(!point)return say('BŁĄD: najpierw postaw pinezkę');
   const name=$('fname').value.trim()||'Punkt '+(favs.length+1);
   sel={name,icon,lat:point[0],lng:point[1]};favs.push(sel);
   if(pin){pin.remove();pin=null}
-  save('favs',JSON.stringify(favs));$('fname').value='';drawFavs();say('Zapisano: '+name);
+  persistFavs();$('fname').value='';drawFavs();say('Zapisano: '+name);
 };
 function route(){
   const loc=location.hash==='#lokalizacja';$('home').hidden=loc;$('lokalizacja').hidden=!loc;
@@ -142,6 +196,9 @@ function route(){
   if(!window.L)return say('BŁĄD: mapa się nie wczytała, odśwież stronę');
   if(!map){
     map=L.map('map').setView([54.352,18.6466],11);
+    const positionPane=map.createPane('currentPosition');
+    positionPane.style.zIndex=650;
+    positionPane.style.pointerEvents='none';
     // OSM wymaga nagłówka Referer; z pliku (file://) go nie ma, więc wtedy mapa Esri
     const local=location.protocol==='file:';
     L.tileLayer(local?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -164,5 +221,5 @@ function send(path){
 }
 $('send').onclick=()=>send('/set?lat='+point[0].toFixed(6)+'&lon='+point[1].toFixed(6));
 $('reset').onclick=()=>send('/reset');
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);route();initFavs();
 </script></body></html>
